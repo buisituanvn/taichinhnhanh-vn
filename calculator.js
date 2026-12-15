@@ -13,22 +13,21 @@
 
   // Regional minimum wage caps for unemployment insurance (BHTN = 20x regional min wage)
   // and base reference cap for BHXH/BHYT (20x reference base salary).
-  const DEFAULT_BASE_SALARY_CAP = 46800000; // 20 x 2,340,000 VND
+  const DEFAULT_BASE_SALARY_CAP = 50600000; // 20 x 2,530,000 VND (luong co so tu 01/7/2026, ND 161/2026/ND-CP)
   const REGION_BHTN_CAPS = {
-    1: 99200000, // 20 x 4,960,000 VND
-    2: 88200000, // 20 x 4,410,000 VND
-    3: 77200000, // 20 x 3,860,000 VND
-    4: 69000000  // 20 x 3,450,000 VND
+    1: 106200000, // 20 x 5,310,000 VND (ND 293/2025/ND-CP, tu 01/01/2026)
+    2: 94600000, // 20 x 4,730,000 VND
+    3: 82800000, // 20 x 4,140,000 VND
+    4: 74000000  // 20 x 3,700,000 VND
   };
 
-  // Standard 7-bracket progressive personal income tax table (monthly taxable income in VND)
+  // 5-bracket progressive PIT table (Luat Thue TNCN 2025 so 109/2025/QH15, ap dung tu 01/01/2026)
+  // Monthly taxable income in VND
   const PIT_BRACKETS = [
-    { limit: 5000000, rate: 0.05 },
-    { limit: 10000000, rate: 0.10 },
-    { limit: 18000000, rate: 0.15 },
-    { limit: 32000000, rate: 0.20 },
-    { limit: 52000000, rate: 0.25 },
-    { limit: 80000000, rate: 0.30 },
+    { limit: 10000000, rate: 0.05 },
+    { limit: 30000000, rate: 0.10 },
+    { limit: 60000000, rate: 0.20 },
+    { limit: 100000000, rate: 0.30 },
     { limit: Infinity, rate: 0.35 }
   ];
 
@@ -136,8 +135,8 @@
     const gross = Math.max(0, Number(opts.grossVnd) || 0);
     const dependents = Math.max(0, Math.round(Number(opts.dependents) || 0));
     const region = REGION_BHTN_CAPS[opts.region] ? Number(opts.region) : 1;
-    const personalDeduction = Math.max(0, Number(opts.personalDeduction) || 11000000);
-    const dependentDeduction = Math.max(0, Number(opts.dependentDeduction) || 4400000);
+    const personalDeduction = Math.max(0, Number(opts.personalDeduction) || 15500000);
+    const dependentDeduction = Math.max(0, Number(opts.dependentDeduction) || 6200000);
 
     const insBaseInput = opts.insuranceSalary && Number(opts.insuranceSalary) > 0
       ? Number(opts.insuranceSalary)
