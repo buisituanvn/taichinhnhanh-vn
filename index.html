@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TàiChínhNhanh — Tính Lãi Tiết Kiệm, Lương Gross–Net &amp; So Sánh Ngân Hàng Số</title>
+  <meta name="description" content="Bộ công cụ tài chính cá nhân miễn phí chạy 100% trên trình duyệt: tính lãi suất tiết kiệm &amp; lãi kép, quy đổi lương Gross sang Net, và so sánh mở tài khoản ngân hàng số eKYC minh bạch (MB Bank, VPBank).">
+  <meta property="og:title" content="TàiChínhNhanh — Tính Lãi Tiết Kiệm, Lương Gross–Net &amp; Ngân Hàng Số">
+  <meta property="og:description" content="Công cụ tính lãi tiết kiệm, lương thực nhận Net và hướng dẫn mở tài khoản ngân hàng số eKYC an toàn, minh bạch tại Việt Nam.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <div class="brand-row">
+        <div class="brand">TàiChính<span>Nhanh</span></div>
+        <div class="trust-pill">100% Miễn phí · Không thu thập dữ liệu cá nhân</div>
+      </div>
+      <h1 class="hero-title">Tính Lãi Tiết Kiệm, Lương Gross–Net &amp; Chọn Ngân Hàng Số Minh Bạch</h1>
+      <p class="hero-sub">
+        Mọi phép tính chạy trực tiếp trên trình duyệt của bạn — không cần đăng nhập, không lưu số liệu.
+        Kèm bảng so sánh khách quan và hướng dẫn mở tài khoản ngân hàng số trực tuyến eKYC an toàn.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" aria-label="Chọn công cụ">
+      <button type="button" class="tab-btn active" data-tab="savings">1. Tính Lãi Tiết Kiệm &amp; Lãi Kép</button>
+      <button type="button" class="tab-btn" data-tab="salary">2. Tính Lương Gross → Net &amp; Thuế</button>
+      <button type="button" class="tab-btn" data-tab="banks">3. So Sánh Ngân Hàng Số (MB &amp; VPBank)</button>
+    </nav>
+
+    <!-- PANEL 1: SAVINGS -->
+    <section id="panel-savings" class="section-card">
+      <h2>Công cụ tính Lãi suất Tiết kiệm &amp; Lãi kép</h2>
+      <p class="section-desc">Ước tính nhanh tổng tiền tích lũy khi gửi tiết kiệm ban đầu kèm khoản gửi góp đều hằng tháng.</p>
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <label for="sav-principal">Số tiền gửi ban đầu (triệu VNĐ)</label>
+            <input id="sav-principal" type="number" min="0" step="1" value="50">
+          </div>
+          <div class="field">
+            <label for="sav-monthly">Gửi thêm hằng tháng (triệu VNĐ)</label>
+            <input id="sav-monthly" type="number" min="0" step="0.5" value="5">
+          </div>
+          <div class="field">
+            <label for="sav-rate">Lãi suất dự kiến (%/năm)</label>
+            <input id="sav-rate" type="number" min="0" max="30" step="0.1" value="5.5">
+          </div>
+          <div class="field">
+            <label for="sav-months">Thời gian tích lũy (tháng)</label>
+            <input id="sav-months" type="number" min="1" max="360" step="1" value="24">
+          </div>
+          <div class="field">
+            <label for="sav-mode">Hình thức tính lãi</label>
+            <select id="sav-mode">
+              <option value="monthly" selected>Lãi kép (nhập gốc hằng tháng)</option>
+              <option value="simple">Lãi đơn cuối kỳ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Tổng vốn đã góp</div>
+              <div class="kpi-val" id="sav-total-deposit">0 đ</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Tổng tiền lãi ước tính</div>
+              <div class="kpi-val" id="sav-total-interest">0 đ</div>
+            </div>
+            <div class="kpi highlight">
+              <div class="kpi-label">Tổng nhận cuối kỳ</div>
+              <div class="kpi-val" id="sav-final-balance">0 đ</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Tỷ lệ sinh lời / vốn</div>
+              <div class="kpi-val" id="sav-gain-pct">0%</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Mốc</th>
+                <th class="num">Tổng gốc</th>
+                <th class="num">Lãi tích lũy</th>
+                <th class="num">Số dư cuối kỳ</th>
+              </tr>
+            </thead>
+            <tbody id="sav-schedule-body"></tbody>
+          </table>
+          <div class="notice-box" style="background:#f0fdfa;border-color:#99f6e4;color:#115e59;">
+            <strong>Mẹo tách quỹ tiết kiệm:</strong> Nhiều người giữ kỷ luật tốt hơn khi tách riêng tài khoản chi tiêu và tài khoản tích lũy.
+            <a href="#panel-banks" class="jump-banks" style="color:#0f766e;font-weight:700;">Xem so sánh mở tài khoản MB Bank &amp; VPBank →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: SALARY -->
+    <section id="panel-salary" class="section-card hidden">
+      <h2>Công cụ quy đổi Lương Gross → Net &amp; Thuế TNCN</h2>
+      <p class="section-desc">
+        Ước tính nhanh khoản đóng BHXH (8%), BHYT (1,5%), BHTN (1%) và Thuế TNCN theo biểu lũy tiến 7 bậc.
+        Bạn có thể tự chỉnh mức giảm trừ gia cảnh bên dưới cho khớp quy định hiện hành.
+      </p>
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <label for="sal-gross">Thu nhập Gross hàng tháng (triệu VNĐ)</label>
+            <input id="sal-gross" type="number" min="0" step="0.5" value="20">
+          </div>
+          <div class="field">
+            <label for="sal-dependents">Số người phụ thuộc</label>
+            <input id="sal-dependents" type="number" min="0" max="20" step="1" value="0">
+          </div>
+          <div class="field">
+            <label for="sal-region">Vùng lương tối thiểu (tính trần BHTN)</label>
+            <select id="sal-region">
+              <option value="1" selected>Vùng I (Hà Nội, TP.HCM, Hải Phòng...)</option>
+              <option value="2">Vùng II</option>
+              <option value="3">Vùng III</option>
+              <option value="4">Vùng IV</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sal-personal-ded">Giảm trừ bản thân (triệu VNĐ/tháng)</label>
+            <input id="sal-personal-ded" type="number" min="0" step="0.1" value="11">
+          </div>
+          <div class="field">
+            <label for="sal-dep-ded">Giảm trừ mỗi người phụ thuộc (triệu VNĐ/tháng)</label>
+            <input id="sal-dep-ded" type="number" min="0" step="0.1" value="4.4">
+          </div>
+        </div>
+
+        <div class="result-box">
+          <div class="kpi-grid">
+            <div class="kpi highlight">
+              <div class="kpi-label">Lương thực nhận (Net)</div>
+              <div class="kpi-val" id="sal-net">0 đ</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Tổng bảo hiểm (10,5%)</div>
+              <div class="kpi-val" id="sal-ins">0 đ</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Thuế TNCN</div>
+              <div class="kpi-val" id="sal-tax">0 đ</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Thu nhập tính thuế</div>
+              <div class="kpi-val" id="sal-taxable">0 đ</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Khoản mục</th>
+                <th class="num">Số tiền</th>
+              </tr>
+            </thead>
+            <tbody id="sal-detail-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: BANKS -->
+    <section id="panel-banks" class="section-card hidden">
+      <h2>So Sánh Mở Tài Khoản Ngân Hàng Số Trực Tuyến (eKYC)</h2>
+      <p class="section-desc">
+        Gợi ý 2 ngân hàng thương mại cổ phần uy tín tại Việt Nam hỗ trợ mở tài khoản cá nhân trực tuyến 100% trên điện thoại.
+        Chọn nhu cầu ưu tiên để xem gợi ý phù hợp:
+      </p>
+
+      <div class="filter-row" role="group" aria-label="Lọc theo nhu cầu">
+        <button type="button" class="chip active" data-filter="all">Xem tất cả</button>
+        <button type="button" class="chip" data-filter="daily">Thanh toán QR &amp; giao dịch hằng ngày</button>
+        <button type="button" class="chip" data-filter="savings">Tách quỹ lương &amp; tiết kiệm online</button>
+        <button type="button" class="chip" data-filter="ekyc">Mở nhanh 100% eKYC trên điện thoại</button>
+      </div>
+
+      <div id="bank-cards-container" class="grid-2"></div>
+
+      <div class="notice-box">
+        <strong>Lưu ý khách quan:</strong> Biểu phí, lãi suất tiền gửi và các chương trình ưu đãi thực tế được áp dụng theo công bố chính thức mới nhất của MB Bank và VPBank tại thời điểm bạn đăng ký. Trang web này không cam kết mức lãi suất cố định thay cho ngân hàng.
+      </div>
+    </section>
+
+    <!-- ALWAYS-VISIBLE QUICK DIGITAL BANK CARD & SAFETY GUIDE -->
+    <section class="section-card">
+      <h2>Hướng Dẫn 4 Bước Mở Tài Khoản Ngân Hàng Số eKYC An Toàn</h2>
+      <p class="section-desc">Áp dụng cho người mới muốn mở tài khoản cá nhân tách riêng khoản chi tiêu và khoản tiết kiệm.</p>
+      <div class="steps-grid">
+        <div class="step-item">
+          <span class="step-num">1</span><strong>Truy cập đúng nguồn chính chủ</strong>
+          <p>Chỉ tải ứng dụng ngân hàng trực tiếp từ App Store hoặc Google Play chính thức; không cài file <code>.apk</code> ngoài chợ ứng dụng.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span><strong>Chuẩn bị CCCD gắn chip chính chủ</strong>
+          <p>Thực hiện xác thực khuôn mặt (eKYC) ở nơi đủ sáng, không bị chói lóa để hệ thống ngân hàng duyệt tự động trong vài phút.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span><strong>Bảo mật tuyệt đối OTP &amp; mật khẩu</strong>
+          <p>Không bao giờ cung cấp mật khẩu đăng nhập, mã Smart OTP hay hình ảnh CCCD cho bất kỳ cá nhân hoặc trang trung gian nào.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">4</span><strong>Tách bạch 2 tài khoản rõ ràng</strong>
+          <p>Dùng 1 tài khoản cho chi tiêu hằng ngày và 1 tài khoản riêng cho quỹ tiết kiệm để dễ kiểm soát dòng tiền cá nhân.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="disclosure">
+        <strong>Công bố minh bạch (Affiliate Disclosure) &amp; Quyền riêng tư:</strong>
+        TàiChínhNhanh là trang cung cấp công cụ tính toán tài chính cá nhân độc lập, <strong>không phải</strong> website chính thức của MB Bank hay VPBank.
+        Trang web không thu thập, không lưu trữ CCCD, số điện thoại, mật khẩu hay thông tin ngân hàng của bạn; mọi phép tính diễn ra 100% trên trình duyệt của bạn.
+        Khi bạn bấm vào liên kết giới thiệu hợp pháp trên trang để mở tài khoản tại ngân hàng đối tác, chúng tôi có thể nhận một khoản hoa hồng giới thiệu từ mạng lưới tiếp thị liên kết (không phát sinh thêm bất kỳ chi phí nào cho bạn).
+      </div>
+      <div>© 2026 TàiChínhNhanh · Công cụ tài chính cá nhân miễn phí &amp; minh bạch.</div>
+    </div>
+  </footer>
+
+  <script src="./config.js"></script>
+  <script src="./calculator.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
