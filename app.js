@@ -17,8 +17,7 @@
   const panels = {
     savings: $("panel-savings"),
     salary: $("panel-salary"),
-    banks: $("panel-banks"),
-    "excel-sme": $("panel-excel-sme")
+    banks: $("panel-banks")
   };
 
   function activateTab(target) {
@@ -43,36 +42,6 @@
       panels.banks.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
-
-  document.querySelectorAll(".jump-sme").forEach(function (link) {
-    link.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      activateTab("excel-sme");
-      panels["excel-sme"].scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
-
-  document.querySelectorAll(".copy-order-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const txt = btn.getAttribute("data-copy-order") || "";
-      if (navigator.clipboard && txt) {
-        navigator.clipboard.writeText(txt).then(function () {
-          const old = btn.textContent;
-          btn.textContent = "Đã sao chép — dán vào email gửi buisituanvn@gmail.com";
-          setTimeout(function () { btn.textContent = old; }, 2600);
-        }).catch(function () {});
-      }
-    });
-  });
-
-  // Support direct hash navigation (#panel-excel-sme, #panel-salary, #panel-banks)
-  if (window.location.hash === "#panel-excel-sme") {
-    activateTab("excel-sme");
-  } else if (window.location.hash === "#panel-salary") {
-    activateTab("salary");
-  } else if (window.location.hash === "#panel-banks") {
-    activateTab("banks");
-  }
 
   // 2. Savings & Compound Interest Calculator
   function updateSavings() {
