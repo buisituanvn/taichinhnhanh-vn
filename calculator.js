@@ -1,5 +1,5 @@
 /**
- * calculator.js — Pure financial calculation formulas (browser & Node.js compatible).
+ * calculator.js - Pure financial calculation formulas (browser & Node.js compatible).
  * Zero external dependencies. Runs 100% client-side; collects zero personal data.
  */
 (function (root, factory) {
@@ -16,13 +16,12 @@
   const DEFAULT_BASE_SALARY_CAP = 50600000; // 20 x 2,530,000 VND (luong co so tu 01/7/2026, ND 161/2026/ND-CP)
   const REGION_BHTN_CAPS = {
     1: 106200000, // 20 x 5,310,000 VND (ND 293/2025/ND-CP, tu 01/01/2026)
-    2: 94600000, // 20 x 4,730,000 VND
-    3: 82800000, // 20 x 4,140,000 VND
-    4: 74000000  // 20 x 3,700,000 VND
+    2: 94600000,  // 20 x 4,730,000 VND
+    3: 82800000,  // 20 x 4,140,000 VND
+    4: 74000000   // 20 x 3,700,000 VND
   };
 
   // 5-bracket progressive PIT table (Luat Thue TNCN 2025 so 109/2025/QH15, ap dung tu 01/01/2026)
-  // Monthly taxable income in VND
   const PIT_BRACKETS = [
     { limit: 10000000, rate: 0.05 },
     { limit: 30000000, rate: 0.10 },
@@ -48,7 +47,6 @@
         if (m > 1) {
           totalDeposited += monthlyDeposit;
         }
-        // Each deposit earns simple interest for its remaining duration
       }
       let totalInterest = principal * monthlyRate * months;
       for (let m = 1; m <= months; m++) {
@@ -171,6 +169,80 @@
     };
   }
 
+  /**
+   * Credit Card Cashback Net Value & Annual Fee Break-Even Calculator.
+   */
+  function calculateCashbackNet(opts) {
+    const bonusSpendMonthly = Math.max(0, Number(opts.bonusSpendMonthly) || 0);
+    const bonusRatePct = Math.max(0, Math.min(50, Number(opts.bonusRatePct) || 0));
+    const otherSpendMonthly = Math.max(0, Number(opts.otherSpendMonthly) || 0);
+    const otherRatePct = Math.max(0, Math.min(50, Number(opts.otherRatePct) || 0));
+    const monthlyCap = Math.max(0, Number(opts.monthlyCap) || 0);
+    const annualFee = Math.max(0, Number(opts.annualFee) || 0);
+
+    const rawBonusCashback = bonusSpendMonthly * (bonusRatePct / 100);
+    const rawOtherCashback = otherSpendMonthly * (otherRatePct / 100);
+    const uncappedMonthly = rawBonusCashback + rawOtherCashback;
+    const cappedMonthly = monthlyCap > 0 ? Math.min(uncappedMonthly, monthlyCap) : uncappedMonthly;
+    const hitCap = monthlyCap > 0 && uncappedMonthly > monthlyCap;
+
+    const annualCashback = cappedMonthly * 12;
+    const netAnnualBenefit = annualCashback - annualFee;
+    const totalMonthlySpend = bonusSpendMonthly + otherSpendMonthly;
+    const effectiveRatePct = totalMonthlySpend > 0
+      ? Number(((cappedMonthly / totalMonthlySpend) * 100).toFixed(2))
+      : 0;
+
+    // Monthly spend in bonus category needed to break even on the annual fee
+    const breakEvenBonusMonthly = bonusRatePct > 0
+      ? Math.round(annualFee / 12 / (bonusRatePct / 100))
+      : 0;
+
+    return {
+      totalMonthlySpend: Math.round(totalMonthlySpend),
+      uncappedMonthly: Math.round(uncappedMonthly),
+      monthlyCashback: Math.round(cappedMonthly),
+      hitCap: hitCap,
+      annualCashback: Math.round(annualCashback),
+      annualFee: Math.round(annualFee),
+      netAnnualBenefit: Math.round(netAnnualBenefit),
+      effectiveRatePct: effectiveRatePct,
+      breakEvenBonusMonthly: breakEvenBonusMonthly
+    };
+  }
+
+  /**
+   * "0% Interest" Installment True Cost & Effective Annual Rate (APR) Calculator.
+   * Handles upfront conversion fee (% of purchase price) or monthly management fee (% per month).
+   */
+  function calculateInstallmentTrueCost(opts) {
+    const priceVnd = Math.max(0, Number(opts.priceVnd) || 0);
+    const months = Math.max(1, Math.min(60, Math.round(Number(opts.months) || 6)));
+    const feePct = Math.max(0, Math.min(50, Number(opts.feePct) || 0));
+    const feeType = opts.feeType === "monthly" ? "monthly" : "upfront";
+
+    const totalFee = feeType === "monthly"
+      ? priceVnd * (feePct / 100) * months
+      : priceVnd * (feePct / 100);
+
+    const totalPayable = priceVnd + totalFee;
+    const monthlyPayment = totalPayable / months;
+    const avgOutstanding = priceVnd * ((months + 1) / (2 * months));
+    const approxEffectiveAprPct = (priceVnd > 0 && avgOutstanding > 0)
+      ? Number(((totalFee / avgOutstanding) * (12 / months) * 100).toFixed(2))
+      : 0;
+
+    return {
+      priceVnd: Math.round(priceVnd),
+      months: months,
+      totalFee: Math.round(totalFee),
+      totalPayable: Math.round(totalPayable),
+      monthlyPayment: Math.round(monthlyPayment),
+      feeSharePct: priceVnd > 0 ? Number(((totalFee / priceVnd) * 100).toFixed(2)) : 0,
+      approxEffectiveAprPct: approxEffectiveAprPct
+    };
+  }
+
   function formatVnd(amount) {
     return Math.round(Number(amount) || 0).toLocaleString("vi-VN") + " đ";
   }
@@ -179,6 +251,8 @@
     calculateSavings: calculateSavings,
     calculateProgressiveTax: calculateProgressiveTax,
     calculateGrossToNet: calculateGrossToNet,
+    calculateCashbackNet: calculateCashbackNet,
+    calculateInstallmentTrueCost: calculateInstallmentTrueCost,
     formatVnd: formatVnd
   };
 });

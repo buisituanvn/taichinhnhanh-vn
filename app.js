@@ -17,6 +17,7 @@
   const panels = {
     savings: $("panel-savings"),
     salary: $("panel-salary"),
+    cards: $("panel-cards"),
     banks: $("panel-banks")
   };
 
@@ -25,7 +26,9 @@
       b.classList.toggle("active", b.getAttribute("data-tab") === target);
     });
     Object.keys(panels).forEach(function (key) {
-      panels[key].classList.toggle("hidden", key !== target);
+      if (panels[key]) {
+        panels[key].classList.toggle("hidden", key !== target);
+      }
     });
   }
 
@@ -107,8 +110,66 @@
     $(id).addEventListener("change", updateSalary);
   });
 
-  // 4. Digital Bank Comparison Cards (from config.js)
-  const banksList = [cfg.mbBank, cfg.vpBank].filter(Boolean);
+  // 4. Credit Card Cashback & 0% Installment Calculator
+  function updateCashback() {
+    const res = calc.calculateCashbackNet({
+      bonusSpendMonthly: Number($("cb-bonus-spend").value) * 1000000,
+      bonusRatePct: Number($("cb-bonus-rate").value),
+      otherSpendMonthly: Number($("cb-other-spend").value) * 1000000,
+      otherRatePct: Number($("cb-other-rate").value),
+      monthlyCap: Number($("cb-cap").value) * 1000,
+      annualFee: Number($("cb-fee").value) * 1000
+    });
+
+    $("cb-monthly").textContent = calc.formatVnd(res.monthlyCashback);
+    $("cb-annual").textContent = calc.formatVnd(res.annualCashback);
+    $("cb-net").textContent = (res.netAnnualBenefit >= 0 ? "+" : "") + calc.formatVnd(res.netAnnualBenefit);
+    $("cb-eff-rate").textContent = res.effectiveRatePct + "%";
+
+    $("cb-detail-body").innerHTML =
+      "<tr><td>Tổng chi tiêu qua thẻ / tháng</td><td class='num'>" + calc.formatVnd(res.totalMonthlySpend) + "</td></tr>" +
+      "<tr><td>Tiền hoàn trước trần / tháng</td><td class='num'>" + calc.formatVnd(res.uncappedMonthly) + "</td></tr>" +
+      "<tr><td>Phí thường niên / năm</td><td class='num'>-" + calc.formatVnd(res.annualFee) + "</td></tr>" +
+      "<tr><td><strong>Chi tiêu nhóm ưu đãi hòa vốn phí năm / tháng</strong></td><td class='num'><strong>" + calc.formatVnd(res.breakEvenBonusMonthly) + "</strong></td></tr>";
+
+    const capNote = $("cb-cap-note");
+    if (res.hitCap) {
+      capNote.innerHTML = "<strong>Lưu ý chạm trần:</strong> Mức chi tiêu hiện tại đã vượt trần hoàn tiền hằng tháng (" + calc.formatVnd(res.uncappedMonthly) + " bị giới hạn còn " + calc.formatVnd(res.monthlyCashback) + "). Bạn nên tách phần vượt sang thẻ hoặc tài khoản thứ hai.";
+    } else if (res.netAnnualBenefit < 0) {
+      capNote.innerHTML = "<strong>Chưa hòa vốn phí thường niên:</strong> Tiền hoàn dự kiến cả năm đang thấp hơn phí thường niên. Chỉ nên giữ thẻ nếu được miễn phí thường niên hoặc tăng chi tiêu thực tế đúng nhu cầu.";
+    } else {
+      capNote.innerHTML = "<strong>Đạt điểm hòa vốn:</strong> Với mức chi tiêu này, tiền hoàn dự kiến đã bù đắp đủ phí thường niên và dư ròng " + calc.formatVnd(res.netAnnualBenefit) + "/năm (nếu thanh toán đúng hạn 100% sao kê).";
+    }
+  }
+
+  ["cb-bonus-spend", "cb-bonus-rate", "cb-other-spend", "cb-other-rate", "cb-cap", "cb-fee"].forEach(function (id) {
+    $(id).addEventListener("input", updateCashback);
+    $(id).addEventListener("change", updateCashback);
+  });
+
+  function updateInstallment() {
+    const res = calc.calculateInstallmentTrueCost({
+      priceVnd: Number($("ins-price").value) * 1000000,
+      months: Number($("ins-months").value),
+      feePct: Number($("ins-fee-pct").value),
+      feeType: $("ins-fee-type").value
+    });
+
+    $("ins-monthly").textContent = calc.formatVnd(res.monthlyPayment);
+    $("ins-total-fee").textContent = calc.formatVnd(res.totalFee);
+    $("ins-total-pay").textContent = calc.formatVnd(res.totalPayable);
+    $("ins-apr").textContent = res.approxEffectiveAprPct + "%/năm";
+  }
+
+  ["ins-price", "ins-months", "ins-fee-type", "ins-fee-pct"].forEach(function (id) {
+    $(id).addEventListener("input", updateInstallment);
+    $(id).addEventListener("change", updateInstallment);
+  });
+
+  // 5. Digital Bank Comparison Cards (from config.js — only active verified links render)
+  const banksList = [cfg.mbBank, cfg.vpBank, cfg.vibCard, cfg.cakeBank].filter(function (item) {
+    return item && item.enabled !== false && isValidHttpsUrl(item.url);
+  });
   let activeFilter = "all";
 
   function renderBanks() {
@@ -124,10 +185,7 @@
         return "<li>" + h + "</li>";
       }).join("");
 
-      const hasLink = isValidHttpsUrl(bank.url);
-      const ctaHtml = hasLink
-        ? '<a class="cta-btn" href="' + bank.url + '" target="_blank" rel="noopener noreferrer sponsored">' + bank.ctaLabel + " →</a>"
-        : '<span class="cta-btn disabled" title="Cập nhật link trong config.js">' + bank.shortName + " — Chờ gắn link ACCESSTRADE trong config.js</span>";
+      const ctaHtml = '<a class="cta-btn" href="' + bank.url + '" target="_blank" rel="noopener noreferrer sponsored">' + bank.ctaLabel + " →</a>";
 
       card.innerHTML =
         "<div>" +
@@ -153,5 +211,7 @@
 
   updateSavings();
   updateSalary();
+  updateCashback();
+  updateInstallment();
   renderBanks();
 })();
