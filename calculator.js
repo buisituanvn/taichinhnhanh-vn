@@ -243,6 +243,61 @@
     };
   }
 
+  /**
+   * Tet Bonus / 13th-Month Salary PIT & Year-End Settlement Refund Estimator.
+   * Bonus is exempt from mandatory social insurance (BHXH/BHYT/BHTN) but aggregated
+   * into taxable income in the payout month under the 5-bracket progressive table.
+   */
+  function calculateTetBonusTax(opts) {
+    const grossVnd = Math.max(0, Number(opts.grossVnd) || 0);
+    const bonusVnd = Math.max(0, Number(opts.bonusVnd) || 0);
+    const dependents = Math.max(0, Math.round(Number(opts.dependents) || 0));
+    const region = REGION_BHTN_CAPS[opts.region] ? Number(opts.region) : 1;
+    const personalDeduction = Math.max(0, Number(opts.personalDeduction) || 15500000);
+    const dependentDeduction = Math.max(0, Number(opts.dependentDeduction) || 6200000);
+
+    const regular = calculateGrossToNet({
+      grossVnd: grossVnd,
+      dependents: dependents,
+      region: region,
+      personalDeduction: personalDeduction,
+      dependentDeduction: dependentDeduction,
+      insuranceSalary: opts.insuranceSalary
+    });
+
+    const bonusMonthIncomeBeforeTax = Math.max(0, grossVnd + bonusVnd - regular.totalInsurance);
+    const bonusMonthTaxable = Math.max(0, bonusMonthIncomeBeforeTax - regular.totalDeduction);
+    const bonusMonthTaxRes = calculateProgressiveTax(bonusMonthTaxable);
+
+    const bonusTaxDelta = Math.max(0, bonusMonthTaxRes.totalTax - regular.pitTax);
+    const netBonus = Math.max(0, bonusVnd - bonusTaxDelta);
+    const effectiveBonusTaxPct = bonusVnd > 0
+      ? Number(((bonusTaxDelta / bonusVnd) * 100).toFixed(2))
+      : 0;
+
+    // Full-year settlement comparison (11 regular months + 1 bonus month vs 12-month average)
+    const totalWithheldAnnual = regular.pitTax * 11 + bonusMonthTaxRes.totalTax;
+    const avgMonthlyIncomeBeforeTax = Math.max(0, ((grossVnd * 12 + bonusVnd) / 12) - regular.totalInsurance);
+    const avgMonthlyTaxable = Math.max(0, avgMonthlyIncomeBeforeTax - regular.totalDeduction);
+    const annualSettledTax = Math.round(calculateProgressiveTax(avgMonthlyTaxable).totalTax * 12);
+    const estimatedAnnualRefund = Math.max(0, totalWithheldAnnual - annualSettledTax);
+
+    return {
+      gross: regular.gross,
+      bonus: Math.round(bonusVnd),
+      totalInsurance: regular.totalInsurance,
+      totalDeduction: regular.totalDeduction,
+      regularPitTax: regular.pitTax,
+      bonusMonthPitTax: bonusMonthTaxRes.totalTax,
+      bonusTaxDelta: bonusTaxDelta,
+      netBonus: Math.round(netBonus),
+      effectiveBonusTaxPct: effectiveBonusTaxPct,
+      totalWithheldAnnual: totalWithheldAnnual,
+      annualSettledTax: annualSettledTax,
+      estimatedAnnualRefund: estimatedAnnualRefund
+    };
+  }
+
   function formatVnd(amount) {
     return Math.round(Number(amount) || 0).toLocaleString("vi-VN") + " đ";
   }
@@ -253,6 +308,7 @@
     calculateGrossToNet: calculateGrossToNet,
     calculateCashbackNet: calculateCashbackNet,
     calculateInstallmentTrueCost: calculateInstallmentTrueCost,
+    calculateTetBonusTax: calculateTetBonusTax,
     formatVnd: formatVnd
   };
 });
