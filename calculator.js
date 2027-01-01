@@ -298,6 +298,65 @@
     };
   }
 
+  /**
+   * Annual Personal Income Tax (PIT) Settlement & Refund Estimator (2026 5-bracket law).
+   * Uses exact annual brackets (12x monthly brackets under Law 109/2025/QH15)
+   * and annual family deductions (186M self + 6.2M * dependentMonths under NQ 110/2025/UBTVQH15).
+   */
+  function calculateAnnualPitSettlement(opts) {
+    const totalAnnualIncome = Math.max(0, Number(opts.totalAnnualIncomeVnd) || 0);
+    const totalInsuranceAnnual = Math.max(0, Number(opts.totalInsuranceAnnualVnd) || 0);
+    const dependentMonths = Math.max(0, Math.round(Number(opts.dependentMonths) || 0));
+    const charityAnnual = Math.max(0, Number(opts.charityAnnualVnd) || 0);
+    const taxAlreadyWithheld = Math.max(0, Number(opts.taxAlreadyWithheldVnd) || 0);
+    const personalDeductionMonthly = Math.max(0, Number(opts.personalDeduction) || 15500000);
+    const dependentDeductionMonthly = Math.max(0, Number(opts.dependentDeduction) || 6200000);
+
+    const personalDeductionAnnual = personalDeductionMonthly * 12;
+    const dependentDeductionAnnual = dependentDeductionMonthly * dependentMonths;
+    const totalDeductionAnnual = personalDeductionAnnual + dependentDeductionAnnual + charityAnnual;
+    const annualTaxableIncome = Math.max(0, totalAnnualIncome - totalInsuranceAnnual - totalDeductionAnnual);
+
+    let remaining = annualTaxableIncome;
+    let prevLimit = 0;
+    let annualTaxPayable = 0;
+    for (let i = 0; i < PIT_BRACKETS.length; i++) {
+      const bracket = PIT_BRACKETS[i];
+      if (remaining <= 0) break;
+      const annualLimit = bracket.limit === Infinity ? Infinity : bracket.limit * 12;
+      const width = annualLimit === Infinity ? remaining : annualLimit - prevLimit;
+      const chunk = Math.min(remaining, width);
+      annualTaxPayable += chunk * bracket.rate;
+      remaining -= chunk;
+      prevLimit = annualLimit;
+    }
+    annualTaxPayable = Math.round(annualTaxPayable);
+
+    const balance = annualTaxPayable - Math.round(taxAlreadyWithheld);
+    const taxToPayMore = Math.max(0, balance);
+    const taxRefund = Math.max(0, -balance);
+    const status = taxRefund > 0 ? "refund" : (taxToPayMore > 0 ? "pay_more" : "balanced");
+    const effectiveAnnualRatePct = totalAnnualIncome > 0
+      ? Number(((annualTaxPayable / totalAnnualIncome) * 100).toFixed(2))
+      : 0;
+
+    return {
+      totalAnnualIncome: Math.round(totalAnnualIncome),
+      totalInsuranceAnnual: Math.round(totalInsuranceAnnual),
+      personalDeductionAnnual: Math.round(personalDeductionAnnual),
+      dependentDeductionAnnual: Math.round(dependentDeductionAnnual),
+      charityAnnual: Math.round(charityAnnual),
+      totalDeductionAnnual: Math.round(totalDeductionAnnual),
+      annualTaxableIncome: Math.round(annualTaxableIncome),
+      annualTaxPayable: annualTaxPayable,
+      taxAlreadyWithheld: Math.round(taxAlreadyWithheld),
+      taxToPayMore: taxToPayMore,
+      taxRefund: taxRefund,
+      status: status,
+      effectiveAnnualRatePct: effectiveAnnualRatePct
+    };
+  }
+
   function formatVnd(amount) {
     return Math.round(Number(amount) || 0).toLocaleString("vi-VN") + " đ";
   }
@@ -309,6 +368,7 @@
     calculateCashbackNet: calculateCashbackNet,
     calculateInstallmentTrueCost: calculateInstallmentTrueCost,
     calculateTetBonusTax: calculateTetBonusTax,
+    calculateAnnualPitSettlement: calculateAnnualPitSettlement,
     formatVnd: formatVnd
   };
 });
